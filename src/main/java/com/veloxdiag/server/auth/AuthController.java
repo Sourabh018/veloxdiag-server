@@ -44,12 +44,19 @@ public class AuthController {
         this.userRepository = userRepository;
     }
 
+       private static final java.util.regex.Pattern EMAIL_RE = java.util.regex.Pattern.compile(
+            "^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)*[.][A-Za-z]{2,}$");
+
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody AuthRequest request) {
-        if (request.getEmail() == null || request.getEmail().isBlank()
-                || request.getPassword() == null || request.getPassword().length() < 8) {
-            return ResponseEntity.badRequest().body("Email is required and password must be at least 8 characters.");
+        if (request.getEmail() == null || !EMAIL_RE.matcher(request.getEmail().trim()).matches()) {
+            return ResponseEntity.badRequest().body("Invalid email format.");
         }
+        if (request.getPassword() == null || request.getPassword().length() < 8) {
+            return ResponseEntity.badRequest().body("Password must be at least 8 characters.");
+        }
+        request.setEmail(request.getEmail().trim());
+        // ...rest of method unchanged (findByEmail check, save, return)
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("An account with this email already exists.");
         }
